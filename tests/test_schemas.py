@@ -17,22 +17,25 @@ class TestAuthSchemas:
     """Tests for auth-related schemas."""
 
     def test_register_in_valid(self):
-        data = RegisterIn(email="test@example.com", password="ValidPass123", full_name="Test User",
-                          phone="+380501234567")
+        """Test valid registration input."""
+        data = RegisterIn(email="test@example.com", password="ValidPass123")
         assert data.email == "test@example.com"
         assert data.password == "ValidPass123"
 
     def test_register_in_invalid_email(self):
+        """Test registration with invalid email."""
         with pytest.raises(ValueError):
-            RegisterIn(email="invalid", password="ValidPass123", full_name="Test User", phone="+380501234567")
+            RegisterIn(email="invalid", password="ValidPass123")
 
     def test_register_in_short_password(self):
+        """Test registration with too short password."""
         with pytest.raises(ValueError):
-            RegisterIn(email="test@example.com", password="short", full_name="Test User", phone="+380501234567")
+            RegisterIn(email="test@example.com", password="short")
 
     def test_register_in_long_password(self):
+        """Test registration with too long password."""
         with pytest.raises(ValueError):
-            RegisterIn(email="test@example.com", password="x" * 129, full_name="Test User", phone="+380501234567")
+            RegisterIn(email="test@example.com", password="x" * 129)
 
     def test_login_in_valid(self):
         """Test valid login input."""

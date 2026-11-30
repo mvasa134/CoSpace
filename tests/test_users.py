@@ -1,7 +1,7 @@
 """Unit tests for users router endpoints."""
 import pytest
 from datetime import datetime, timezone
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from app.main import app
 from app.schemas import RoleName
@@ -12,15 +12,7 @@ class TestUsersMe:
 
     def test_me_success(self, client, auth_headers, registered_user, mock_db):
         """Test getting current user profile."""
-        mock_db.return_value = {
-            "id": registered_user["id"],
-            "email": registered_user["email"],
-            "role": registered_user["role"],
-            "is_blocked": False,
-            "is_email_verified": True,
-            "is_totp_enabled": False,
-            "created_at": "2024-01-01T00:00:00",
-        }
+        mock_db.return_value = {"id": registered_user["id"], "email": registered_user["email"], "role": registered_user["role"], "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"}
         response = client.get("/users/me", headers=auth_headers)
 
         assert response.status_code == 200
