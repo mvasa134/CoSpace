@@ -2,6 +2,7 @@
 import pytest
 from unittest.mock import patch, MagicMock
 from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 
 from app.deps import current_user, require_roles, get_coworking, can_manage, ensure_can_manage
 from app.config import Settings
@@ -10,20 +11,24 @@ from app.config import Settings
 class TestCurrentUser:
     """Tests for current_user dependency."""
 
+    @staticmethod
+    def _req(path: str = "/bookings"):
+        return MagicMock(url=MagicMock(path=path))
+
     def test_current_user_success(self):
         """Test successful user retrieval from valid token."""
         with patch("app.deps.decode_token", return_value={"sub": "1"}):
-            with patch("app.deps.call", return_value={"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"}):
+            with patch("app.deps.call", return_value={"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "is_totp_enabled": False, "created_at": "2024-01-01T00:00:00"}):
                 from fastapi.security import HTTPAuthorizationCredentials
                 creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="valid-token")
-                user = current_user(creds)
+                user = current_user(self._req(), creds)
                 assert user["id"] == 1
                 assert user["email"] == "test@example.com"
 
     def test_current_user_no_credentials(self):
         """Test missing credentials raises 401."""
         with pytest.raises(HTTPException) as exc_info:
-            current_user(None)
+            current_user(self._req(), None)
         assert exc_info.value.status_code == 401
         assert "автентифікація" in exc_info.value.detail
 
@@ -34,7 +39,7 @@ class TestCurrentUser:
             from fastapi.security import HTTPAuthorizationCredentials
             creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="invalid-token")
             with pytest.raises(HTTPException) as exc_info:
-                current_user(creds)
+                current_user(self._req(), creds)
             assert exc_info.value.status_code == 401
             assert "Недійсний" in exc_info.value.detail
 
@@ -45,18 +50,18 @@ class TestCurrentUser:
                 from fastapi.security import HTTPAuthorizationCredentials
                 creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="valid-token")
                 with pytest.raises(HTTPException) as exc_info:
-                    current_user(creds)
+                    current_user(self._req(), creds)
                 assert exc_info.value.status_code == 401
                 assert "не знайдено" in exc_info.value.detail
 
     def test_current_user_blocked(self):
         """Test blocked user raises 403."""
         with patch("app.deps.decode_token", return_value={"sub": "1"}):
-            with patch("app.deps.call", return_value={"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": True, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"}):
+            with patch("app.deps.call", return_value={"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": True, "is_email_verified": True, "is_totp_enabled": False, "created_at": "2024-01-01T00:00:00"}):
                 from fastapi.security import HTTPAuthorizationCredentials
                 creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="valid-token")
                 with pytest.raises(HTTPException) as exc_info:
-                    current_user(creds)
+                    current_user(self._req(), creds)
                 assert exc_info.value.status_code == 403
                 assert "заблоковано" in exc_info.value.detail
 

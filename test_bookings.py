@@ -15,16 +15,20 @@ class TestBookingsCreate:
         """Test creating a booking successfully."""
         start, end = future_datetime_range
         user_id = 1
+        ws = {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"),
+              "is_open_for_booking": True}
         mock_db.side_effect = [
-            {"id": user_id, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            # _check_limits -> usp_Workspace_GetById
-            {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"), "is_open_for_booking": True},
-            # _check_limits -> usp_Settings_Get
+            {"id": user_id, "email": "test@example.com", "role": "Client", "is_blocked": False,
+             "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
+            ws,  # usp_Workspace_GetById (staff check)
+            {"id": 1, "manager_id": 3},  # get_coworking -> usp_Coworking_GetById
+            ws,  # _check_limits -> usp_Workspace_GetById
             {"open_hour": 9, "close_hour": 21, "max_desk_hours": 4, "max_room_hours": 8},
-            # usp_Booking_Create
-            {"id": 1, "user_id": user_id, "workspace_id": 1, "start_time": to_db_dt(start), "end_time": to_db_dt(end), "status": "Pending", "coworking_id": 1, "workspace_type": "Desk", "coworking_name": "Test", "price_per_hour": Decimal("10.00")},
-            # audit
-            None,
+            # _check_limits -> usp_Settings_Get
+            {"id": 1, "user_id": user_id, "workspace_id": 1, "start_time": to_db_dt(start), "end_time": to_db_dt(end),
+             "status": "Pending", "coworking_id": 1, "workspace_type": "Desk", "coworking_name": "Test",
+             "price_per_hour": Decimal("10.00")},  # usp_Booking_Create
+            None,  # audit
         ]
 
         response = client.post(
@@ -40,14 +44,16 @@ class TestBookingsCreate:
 
     def test_create_booking_outside_hours(self, client, auth_headers, mock_db, sample_workspace):
         """Test creating booking outside coworking hours."""
-        # 8 AM - before open hour of 9
         start = datetime.now(timezone.utc).replace(hour=8, minute=0, second=0, microsecond=0) + timedelta(days=1)
         end = start + timedelta(hours=2)
+        ws = {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"), "is_open_for_booking": True}
 
         mock_db.side_effect = [
             {"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"), "is_open_for_booking": True},
-            {"open_hour": 9, "close_hour": 21, "max_desk_hours": 4, "max_room_hours": 8},
+            ws,  # usp_Workspace_GetById (staff check)
+            {"id": 1, "manager_id": 3},  # get_coworking
+            ws,  # _check_limits -> usp_Workspace_GetById
+            {"open_hour": 9, "close_hour": 21, "max_desk_hours": 4, "max_room_hours": 8},  # _check_limits -> usp_Settings_Get
         ]
 
         response = client.post(
@@ -63,17 +69,22 @@ class TestBookingsCreate:
         """Test creating booking exceeding max hours for desk."""
         start = datetime.now(timezone.utc).replace(hour=10, minute=0, second=0, microsecond=0) + timedelta(days=1)
         end = start + timedelta(hours=5)  # exceeds max_desk_hours of 4
+        ws = {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"), "is_open_for_booking": True}
 
         mock_db.side_effect = [
-            {"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"), "is_open_for_booking": True},
-            {"open_hour": 9, "close_hour": 21, "max_desk_hours": 4, "max_room_hours": 8},
+        {"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True,
+         "created_at": "2024-01-01T00:00:00"},  # current_user
+        ws,  # usp_Workspace_GetById (staff check)
+        {"id": 1, "manager_id": 3},  # get_coworking
+        ws,  # _check_limits -> usp_Workspace_GetById
+        {"open_hour": 9, "close_hour": 21, "max_desk_hours": 4, "max_room_hours": 8},
+        # _check_limits -> usp_Settings_Get
         ]
 
         response = client.post(
-            "/bookings",
-            json={"workspace_id": 1, "start_time": start.isoformat(), "end_time": end.isoformat()},
-            headers=auth_headers
+        "/bookings",
+        json={"workspace_id": 1, "start_time": start.isoformat(), "end_time": end.isoformat()},
+        headers=auth_headers
         )
 
         assert response.status_code == 422
@@ -99,11 +110,13 @@ class TestBookingsCreate:
     def test_create_booking_workspace_closed(self, client, auth_headers, mock_db, future_datetime_range):
         """Test creating booking for closed workspace."""
         start, end = future_datetime_range
+        ws = {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"), "is_open_for_booking": False}
         mock_db.side_effect = [
             {"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "coworking_id": 1, "type": "Desk", "price_per_hour": Decimal("10.00"), "is_open_for_booking": False},  # _check_limits -> usp_Workspace_GetById
+            ws,  # usp_Workspace_GetById (staff check)
+            {"id": 1, "manager_id": 3},  # get_coworking
+            ws,  # _check_limits -> usp_Workspace_GetById
             {"open_hour": 9, "close_hour": 21, "max_desk_hours": 4, "max_room_hours": 8},  # _check_limits -> usp_Settings_Get
-            # usp_Booking_Create might be called but we don't know the exact behavior
             {"id": 1, "user_id": 1, "workspace_id": 1, "start_time": to_db_dt(start), "end_time": to_db_dt(end), "status": "Pending", "coworking_id": 1, "workspace_type": "Desk", "coworking_name": "Test", "price_per_hour": Decimal("10.00")},  # usp_Booking_Create
             None,  # audit
         ]
@@ -114,8 +127,7 @@ class TestBookingsCreate:
             headers=auth_headers
         )
 
-        # The _check_limits doesn't check is_open_for_booking, but the SP might
-        # This depends on the stored procedure behavior
+        assert response.status_code == 201
 
 
 class TestBookingsMyBookings:
@@ -306,6 +318,7 @@ class TestBookingsCancel:
             {"id": 1, "manager_id": 1},  # can_manage -> get_coworking
             None,  # _payment -> usp_Payment_GetByBooking (no payment)
             None,  # usp_Booking_Cancel
+            None,  # usp_Booking_DismissCancel
             None,  # audit (called before final get)
             {**sample_booking, "status": "Cancelled", "coworking_id": 1},  # usp_Booking_GetById (final)
         ]
@@ -336,6 +349,7 @@ class TestBookingsCancel:
             {"id": 1, "email": "test@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
             completed_booking,  # _load -> usp_Booking_GetById
             {"id": 1, "manager_id": 1},  # can_manage -> get_coworking
+            None,  # _payment -> usp_Payment_GetByBooking
         ]
 
         response = client.post(f"/bookings/{sample_booking['id']}/cancel", headers=auth_headers)
