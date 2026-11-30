@@ -1,11 +1,11 @@
-"""Накочує схему і процедури в БД (Azure SQL або будь-який SQL Server) з Python.
+"""Накатывает схему и процедуры из db/init.sql в БД (Azure SQL или локальный SQL Server).
 
-    python scripts/deploy_db.py                # схема (якщо ще немає) + процедури
-    python scripts/deploy_db.py --procs-only   # лише процедури (CREATE OR ALTER, можна повторювати)
-    (002_email_verification.sql застосовується завжди: ідемпотентна міграція)
-    python scripts/deploy_db.py --app-user     # + створити обмеженого користувача coworking_api (EXECUTE only)
+    python scripts/deploy_db.py                # полная схема + процедуры (если БД пустая) или обновление процедур
+    python scripts/deploy_db.py --procs-only   # только хранимые процедуры (CREATE OR ALTER, идемпотентно)
+    python scripts/deploy_db.py --app-user     # + создать ограниченного пользователя coworking_api (EXECUTE only)
 
-Параметри з .env (DB_SERVER, DB_NAME, DB_USER, DB_PASSWORD, ...). Для --app-user ще APP_DB_PASSWORD.
+Параметры читаются из .env (DB_SERVER, DB_NAME, DB_USER, DB_PASSWORD, DB_DRIVER, DB_TRUST_CERT).
+Для --app-user дополнительно нужен APP_DB_PASSWORD.
 """
 import argparse
 import os
@@ -19,15 +19,21 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
+INIT_SQL = ROOT / "db" / "init.sql"
 GO_RE = re.compile(r"^\s*GO\s*$", re.IGNORECASE | re.MULTILINE)
+DB_STMT_RE = re.compile(r"^(CREATE|ALTER)\s+DATABASE\b", re.IGNORECASE)
+PROC_HEADER_RE = re.compile(
+    r"\bCREATE\s+(?:OR\s+ALTER\s+)?PROC(?:EDURE)?\b",
+    re.IGNORECASE,
+)
 
 
-def conn_str() -> str:
+def conn_str(db_name: str | None = None) -> str:
     env = os.environ
     parts = [
         f"DRIVER={{{env.get('DB_DRIVER', 'ODBC Driver 18 for SQL Server')}}}",
         f"SERVER={env['DB_SERVER']}",
-        f"DATABASE={env.get('DB_NAME', 'CoworkingDB')}",
+        f"DATABASE={db_name or env.get('DB_NAME', 'cospace')}",
         f"UID={env['DB_USER']}",
         "PWD={" + env["DB_PASSWORD"].replace("}", "}}") + "}",
         "Encrypt=yes",
@@ -37,38 +43,69 @@ def conn_str() -> str:
     return ";".join(parts) + ";"
 
 
-def run_file(cur, path: Path) -> None:
-    text = path.read_text(encoding="utf-8")
-    batches = [b.strip() for b in GO_RE.split(text) if b.strip()]
-    print(f">> {path.name}: {len(batches)} batch(es)")
+def _strip_comments(sql: str) -> str:
+    return re.sub(r"/\*.*?\*/|--[^\r\n]*", "", sql, flags=re.DOTALL).strip()
+
+
+def iter_batches(path: Path, procs_only: bool = False) -> list[str]:
+    text = path.read_text(encoding="utf-8-sig")
+    result: list[str] = []
+    for raw in GO_RE.split(text):
+        stmt = raw.strip()
+        if not stmt:
+            continue
+        cleaned = _strip_comments(stmt)
+        if not cleaned or DB_STMT_RE.match(cleaned):
+            continue
+
+        is_proc = bool(PROC_HEADER_RE.search(cleaned))
+        if procs_only and not is_proc:
+            continue
+
+        if is_proc:
+            stmt = PROC_HEADER_RE.sub("CREATE OR ALTER PROCEDURE", stmt, count=1)
+
+        result.append(stmt)
+    return result
+
+
+def run_init(cur, path: Path, procs_only: bool = False) -> None:
+    if not path.exists():
+        print(f"!! файл не найден: {path}")
+        sys.exit(1)
+
+    batches = iter_batches(path, procs_only=procs_only)
+    mode = "процедур" if procs_only else "объектов схемы и процедур"
+    print(f">> {path.name}: выполняю {len(batches)} batch(es) ({mode})")
+
     for i, batch in enumerate(batches, 1):
         try:
             cur.execute(batch)
             while cur.nextset():
                 pass
         except pyodbc.Error as e:
-            print(f"!! помилка в batch #{i} файлу {path.name}:\n{batch[:300]}...\n{e}")
+            print(f"!! ошибка в batch #{i} файла {path.name}:\n{batch[:300]}...\n{e}")
             sys.exit(1)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--procs-only", action="store_true")
-    ap.add_argument("--app-user", action="store_true")
+    ap.add_argument("--procs-only", action="store_true", help="Обновить только хранимые процедуры")
+    ap.add_argument("--app-user", action="store_true", help="Создать пользователя coworking_api с правами EXECUTE")
     args = ap.parse_args()
 
     conn = pyodbc.connect(conn_str(), autocommit=True)
     cur = conn.cursor()
 
-    if not args.procs_only:
-        exists = cur.execute("SELECT OBJECT_ID(N'dbo.Users', N'U')").fetchone()[0]
-        if exists:
-            print(">> схема вже є, пропускаю coworking_db.sql")
-        else:
-            run_file(cur, ROOT / "db" / "coworking_db.sql")
+    schema_exists = bool(cur.execute("SELECT OBJECT_ID(N'dbo.Users', N'U')").fetchone()[0])
 
-    run_file(cur, ROOT / "db" / "002_email_verification.sql")
-    run_file(cur, ROOT / "db" / "coworking_procedures.sql")
+    if args.procs_only:
+        run_init(cur, INIT_SQL, procs_only=True)
+    elif schema_exists:
+        print(">> таблицы уже существуют, обновляю только хранимые процедуры")
+        run_init(cur, INIT_SQL, procs_only=True)
+    else:
+        run_init(cur, INIT_SQL, procs_only=False)
 
     if args.app_user:
         pwd = os.environ["APP_DB_PASSWORD"].replace("'", "''")
@@ -77,8 +114,10 @@ def main() -> None:
             f"CREATE USER [coworking_api] WITH PASSWORD = N'{pwd}'"
         )
         cur.execute("GRANT EXECUTE ON SCHEMA::dbo TO [coworking_api]")
-        print(">> користувач coworking_api створений (лише EXECUTE). Вкажи його в DB_USER/DB_PASSWORD для API.")
+        print(">> пользователь coworking_api создан (только EXECUTE). Укажи его в DB_USER/DB_PASSWORD для API.")
 
+    cur.close()
+    conn.close()
     print(">> готово")
 
 
