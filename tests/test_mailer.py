@@ -227,7 +227,7 @@ class TestTemplateEmails:
         args, kwargs = mock_send_email.call_args
         assert args[0] == "user@example.com"
         assert args[1] == "Підтвердіть email"
-        assert "test-token-123" in args[2]
+        assert "https://app.example.com/verify?token=test-token-123" in args[2]
         assert "24 год." in args[2]
 
     @patch("app.mailer.send_email")
@@ -244,7 +244,7 @@ class TestTemplateEmails:
         args, kwargs = mock_send_email.call_args
         assert args[0] == "user@example.com"
         assert args[1] == "Скидання пароля"
-        assert "reset-token-456" in args[2]
+        assert "https://app.example.com/reset?token=reset-token-456" in args[2]
         assert "60 хв." in args[2]
 
     @patch("app.mailer.send_email")
