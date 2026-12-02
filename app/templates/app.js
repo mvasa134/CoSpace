@@ -1,7 +1,6 @@
 (function () {
   "use strict";
-  /* ============ helpers ============ */
-  const $ = (s) => document.querySelector(s);
+    const $ = (s) => document.querySelector(s);
   const esc = (s) =>
     String(s == null ? "" : s).replace(
       /[&<>"']/g,
@@ -56,8 +55,7 @@
   const ic = (n, s = 16) =>
     `<svg class="ic" width="${(s / 14).toFixed(2)}em" height="${(s / 14).toFixed(2)}em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ""}</svg>`;
 
-  /* ============ themes ============ */
-  const THEMES = {
+    const THEMES = {
     default: {
       name: "Океан",
       swatch: "linear-gradient(145deg,#43d6ff,#1f8fe6)",
@@ -160,8 +158,7 @@
     renderTop();
   }
 
-  /* ============ catalogue (з БД) ============ */
-  const CONTACT = { email: "admin@cospace.ua", phone: "+380 44 123 45 67", tg: "@cospace_admin" };
+    const CONTACT = { email: "admin@cospace.ua", phone: "+380 44 123 45 67", tg: "@cospace_admin" };
   const AMEN = {
     wifi: "Wi-Fi",
     kitchen: "Кухня",
@@ -171,8 +168,7 @@
     printer: "Принтер",
   };
   const FEAT = { s: "Розетка 220V", w: "Біля вікна", p: "ПК місце" };
-  /* ліміти тривалості беруться з налаштувань коворкінгу (БД) */
-  const maxFor = (seat) => (seat.type === "room" ? CO[seat.co].maxRoom : CO[seat.co].maxDesk);
+    const maxFor = (seat) => (seat.type === "room" ? CO[seat.co].maxRoom : CO[seat.co].maxDesk);
   const maxDurOf = (co) => Math.max(co.maxDesk, co.maxRoom);
   function durOptions(co, cur) {
     const full = co.close - co.open,
@@ -325,8 +321,7 @@
     );
   }
 
-  /* стіни / двері / зони плану (координати у %) */
-  function shapeLayer(list, sel, cur, inter) {
+    function shapeLayer(list, sel, cur, inter) {
     const all = cur ? list.concat([[null, cur]]) : list;
     let svg = "",
       lab = "";
@@ -344,8 +339,7 @@
     return `<div id="shapes" style="position:absolute;inset:0;pointer-events:none"><svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible">${svg}</svg>${lab}</div>`;
   }
 
-  /* зали, розставлені в редакторі плану (координати з БД) */
-  function customHalls(placed, lay, shapes) {
+    function customHalls(placed, lay, shapes) {
     const g = {};
     placed.forEach((w) => {
       const h = lay[w.id].hall;
@@ -438,8 +432,7 @@
     });
   }
 
-  /* ============ persistence (Coworking Booking API) ============ */
-  const API_BASE = String(window.COSPACE_API_BASE != null ? window.COSPACE_API_BASE : /^https?:$/.test(location.protocol) ? "" : "http://127.0.0.1:8000").replace(/\/+$/, "");
+    const API_BASE = String(window.COSPACE_API_BASE != null ? window.COSPACE_API_BASE : /^https?:$/.test(location.protocol) ? "" : "http://127.0.0.1:8000").replace(/\/+$/, "");
   const TOKEN_KEY = "cospace.token";
   const PROFILE_KEY = "cospace.profiles";
   const ROLE_IN = { Client: "client", SpaceManager: "manager", PlatformAdmin: "admin" };
@@ -570,8 +563,7 @@
 
   function save() {}
 
-  /* локальні дані (hold на оплату, запити на скасування) */
-  const HOLD_KEY = "cospace.holds";
+    const HOLD_KEY = "cospace.holds";
   const CR_KEY = "cospace.cancelreq";
   const HOLD_MS = 10 * 60000;
   function lsGet(k) {
@@ -614,8 +606,7 @@
     }
   }
 
-  /* ============ ui state ============ */
-  const ui = {
+    const ui = {
     view: "map",
     coId: null,
     hall: 0,
@@ -662,8 +653,7 @@
       : (CO[seat.co] ? CO[seat.co].price : 80) * (seat.type === "room" ? 4 : 1);
   const seatPrice = (seat, dur) => hourPrice(seat) * dur;
 
-  /* ============ domain logic ============ */
-  const startTs = (b) => new Date(b.date + "T" + pad(b.start) + ":00").getTime();
+    const startTs = (b) => new Date(b.date + "T" + pad(b.start) + ":00").getTime();
   const endTs = (b) => startTs(b) + b.dur * 3600000;
   const stOf = (b) => (b.status === "confirmed" && endTs(b) < Date.now() ? "completed" : b.status);
   const STATUS = {
@@ -683,8 +673,7 @@
         b.status = "cancelled";
         b.reason = "Минув час на оплату";
         dropHold(b.id);
-        // звільняємо місце на сервері, але лише для власних броней
-        if (u && b.userId === u.id)
+          if (u && b.userId === u.id)
           apiJson("/bookings/" + b.id + "/cancel", { method: "POST" })
             .then(() => loadAvailability())
             .catch(() => {});
@@ -705,8 +694,7 @@
     );
   }
 
-  /* вільні місця за даними сервера (враховує чужі броні): GET /coworkings/{id}/workspaces/available */
-  const AV = { key: "", sets: {} };
+    const AV = { key: "", sets: {} };
   let avSeq = 0;
   async function loadAvailability() {
     if (!COS.length) return;
@@ -787,9 +775,9 @@
     return h >= 24 ? 100 : h >= 12 ? 50 : 0;
   }
 
-  function logAct() {} // журнал дій веде сервер (AuditLog), читаємо через GET /audit
+  function logAct() {}
 
-  function newCode() {
+    function newCode() {
     return "CS-" + Date.now().toString().slice(-6);
   }
 
@@ -820,8 +808,7 @@
     const pct = refundPct(b);
     const paid = b.status === "confirmed";
     const u = me();
-    // оплачену бронь API скасовує лише після повернення коштів (доступно менеджеру/адміну)
-    if (paid && u && u.role !== "client") {
+      if (paid && u && u.role !== "client") {
       try {
         await apiJson("/bookings/" + b.id + "/payment/refund", { method: "POST" });
       } catch (e) {}
@@ -843,8 +830,7 @@
     return pct;
   }
 
-  /* ============ toasts ============ */
-  function toast(msg, kind) {
+    function toast(msg, kind) {
     const el = document.createElement("div");
     el.className = "toast " + (kind || "");
     el.textContent = msg;
@@ -852,8 +838,7 @@
     setTimeout(() => el.remove(), 3800);
   }
 
-  /* ============ temperature API ============ */
-  async function fetchTemperature(coId) {
+    async function fetchTemperature(coId) {
     const now = Date.now();
     const c = ui.tempCache[coId];
     if (c && now - c.ts < 60000) return c.value;
@@ -862,8 +847,7 @@
     return v;
   }
 
-  /* ============ render: top / side / status ============ */
-  function renderTop() {
+    function renderTop() {
     const u = me();
     let total = 0,
       free = 0;
@@ -996,8 +980,7 @@
    <span class="r">Максимум: <b>стіл ${co.maxDesk} год · переговорна ${co.maxRoom} год</b></span>`;
   }
 
-  /* ============ render: map ============ */
-  function slotControls(prefix) {
+    function slotControls(prefix) {
     const co = curCo();
     if (!co) return "";
     const dates = [];
@@ -1080,8 +1063,7 @@
    </div></div>`;
   }
 
-  /* ============ render: cabinet / manager / admin ============ */
-  function bkCard(b, mode) {
+    function bkCard(b, mode) {
     const co = CO[b.coId],
       seat = SEATS[b.seatId],
       st = stOf(b);
@@ -1233,8 +1215,7 @@
     renderStatus();
   }
 
-  /* ============ drawer: booking flow (4 кроки) ============ */
-  let holdTimer = null;
+    let holdTimer = null;
   function closeDrawer() {
     clearInterval(holdTimer);
     ui.drawer = null;
@@ -1423,8 +1404,7 @@
     d.err = "";
     renderDrawer();
     try {
-      // дані картки на сервер не передаємо: /pay зараз імітує платіжний шлюз
-      const r = await api("/bookings/" + b.id + "/pay", { method: "POST" });
+        const r = await api("/bookings/" + b.id + "/pay", { method: "POST" });
       if (!r.ok) {
         const data = await r.json().catch(() => ({}));
         return fail(errDetail(data, r.status));
@@ -1447,8 +1427,7 @@
     }
   }
 
-  /* ============ modals ============ */
-  function closeModal() {
+    function closeModal() {
     ui.modal = null;
     $("#modal-root").innerHTML = "";
   }
@@ -2092,8 +2071,7 @@ await finishLogin(u, null, { totpSetupRequired: needSetup, after: m.after });
     renderConfirm();
   }
 
-  /* ============ events ============ */
-  const A = {
+    const A = {
     home() {
       ui.view = "map";
       ui.manage = false;
@@ -2505,8 +2483,7 @@ await finishLogin(u, null, { totpSetupRequired: needSetup, after: m.after });
     }
   });
 
-  /* ============ адмін: ролі та призначення ============ */
-  async function setUserRole(u, role) {
+    async function setUserRole(u, role) {
     try {
       await apiJson("/users/" + u.id + "/role", {
         method: "PUT",
@@ -2541,8 +2518,7 @@ await finishLogin(u, null, { totpSetupRequired: needSetup, after: m.after });
     renderAll();
   }
 
-  /* ============ init: завантаження з API ============ */
-  async function loadCatalogue() {
+    async function loadCatalogue() {
     const list = await apiJson("/coworkings?page_size=200");
     const wss = await Promise.all(
       list.map((c) => apiJson("/coworkings/" + c.id + "/workspaces").catch(() => [])),
@@ -2577,8 +2553,7 @@ await finishLogin(u, null, { totpSetupRequired: needSetup, after: m.after });
 
   async function loadBookings(u) {
     const mine = await apiJson("/bookings/my").catch(() => []);
-    // менеджер бачить броні своїх коворкінгів, адмін усіх
-    const cos =
+      const cos =
       u.role === "admin" ? COS : u.role === "manager" ? COS.filter((c) => c.manager_id === u.id) : [];
     const more = await Promise.all(
       cos.map((c) => apiJson("/coworkings/" + c.id + "/bookings").catch(() => [])),
@@ -2647,8 +2622,7 @@ await finishLogin(u, null, { totpSetupRequired: needSetup, after: m.after });
       try {
         const u = await hydrateMe();
         db.session = u.id;
-        // ?setup2fa=1 — сюди перекидають панелі /admin и /manager, коли API вимагає 2FA (403 totp_setup_required)
-        const force = /[?&]setup2fa=1/.test(location.search);
+          const force = /[?&]setup2fa=1/.test(location.search);
         if ((u.role === "admin" || u.role === "manager") && (force || u.is_totp_enabled === false)) {
           if (force) history.replaceState(null, "", location.pathname);
           setTimeout(() => openTotpSetup(u, { after: null }), 0);
@@ -2667,8 +2641,7 @@ await finishLogin(u, null, { totpSetupRequired: needSetup, after: m.after });
     applyTheme(currentTheme());
     await loadInitialData();
 
-    // межі слайдера ціни беремо з реальних даних
-    const prices = COS.map((c) => c.price).filter((p) => !isNaN(p));
+      const prices = COS.map((c) => c.price).filter((p) => !isNaN(p));
     if (prices.length) {
       PRICE_MAX = Math.max(5, Math.ceil(Math.max.apply(null, prices) / 5) * 5);
       const pMin = Math.max(0, Math.floor(Math.min.apply(null, prices) / 5) * 5);
