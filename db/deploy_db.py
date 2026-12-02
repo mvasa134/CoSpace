@@ -1,12 +1,3 @@
-"""Накатывает схему и процедуры из db/init.sql в БД (Azure SQL или локальный SQL Server).
-
-    python scripts/deploy_db.py                # полная схема + процедуры (если БД пустая) или обновление процедур
-    python scripts/deploy_db.py --procs-only   # только хранимые процедуры (CREATE OR ALTER, идемпотентно)
-    python scripts/deploy_db.py --app-user     # + создать ограниченного пользователя coworking_api (EXECUTE only)
-
-Параметры читаются из .env (DB_SERVER, DB_NAME, DB_USER, DB_PASSWORD, DB_DRIVER, DB_TRUST_CERT).
-Для --app-user дополнительно нужен APP_DB_PASSWORD.
-"""
 import argparse
 import os
 import re
