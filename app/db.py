@@ -1,10 +1,3 @@
-"""Тонкий шар над збереженими процедурами.
-
-call("usp_Name", Param=value, ...) -> list[dict] (ключі в snake_case)
-call(..., one=True)                -> dict | None
-Кожен виклик = окреме з'єднання + commit (ODBC-пул робить це дешевим).
-Помилки THROW / тригера / обмежень перетворюються на HTTPException.
-"""
 import logging
 import re
 import time
