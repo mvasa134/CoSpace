@@ -111,7 +111,6 @@ def _payment(booking_id: int):
     return call("usp_Payment_GetByBooking", one=True, BookingId=booking_id)
 
 
-# ================= Booking =================
 @router.post("/bookings", response_model=s.BookingOut, status_code=201)
 def create_booking(body: s.BookingCreateIn, user: dict = Depends(current_user)):
     w = call("usp_Workspace_GetById", one=True, WorkspaceId=body.workspace_id)
@@ -222,7 +221,6 @@ def complete_booking(booking_id: int, user: dict = Depends(current_user)):
     return enrich_booking(call("usp_Booking_GetById", one=True, BookingId=booking_id))
 
 
-# ================= Payment =================
 @router.get("/bookings/{booking_id}/payment", response_model=s.PaymentOut)
 def get_payment(booking_id: int, user: dict = Depends(current_user)):
     _load(booking_id, user)

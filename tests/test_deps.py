@@ -1,11 +1,9 @@
-"""Unit tests for deps module (dependencies)."""
 import pytest
 from unittest.mock import patch, MagicMock
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
 from app.deps import current_user, require_roles, get_coworking, can_manage, ensure_can_manage
-from app.config import Settings
 
 
 class TestCurrentUser:

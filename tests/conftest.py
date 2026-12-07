@@ -1,4 +1,3 @@
-"""Pytest configuration and common fixtures for CoSpace tests."""
 import re
 import sys
 from datetime import datetime, timedelta, timezone
@@ -50,7 +49,6 @@ def _detect_local_server() -> str:
 
 
 class AppTestSettings(Settings):
-    """Полностью автономные настройки тестов (игнорируют .env)."""
     __test__ = False
     model_config = SettingsConfigDict(env_file=None, extra="ignore")
 
@@ -138,12 +136,11 @@ def override_settings(test_settings: AppTestSettings) -> Generator[None, None, N
 
 @pytest.fixture(scope="session", autouse=True)
 def isolated_test_database(test_settings: AppTestSettings, override_settings):
-    """Создаёт чистую локальную БД CoworkingTest перед тестами и удаляет после."""
     if not SQL_INIT_FILE.exists():
         yield False
         return
 
-    print(f"\n[pytest] Создаю локальную БД {TEST_DB_NAME} на {test_settings.db_server}...", flush=True)
+    print(f"\n[pytest] Створюю локальну БД {TEST_DB_NAME} на {test_settings.db_server}...", flush=True)
     master_conn = pyodbc.connect(test_settings.master_conn_str(), autocommit=True)
     cur = master_conn.cursor()
     cur.execute(
@@ -160,7 +157,7 @@ def isolated_test_database(test_settings: AppTestSettings, override_settings):
     master_conn.close()
 
     _exec_sql_file(test_settings.conn_str, SQL_INIT_FILE)
-    print(f"[pytest] Локальная БД {TEST_DB_NAME} готова.", flush=True)
+    print(f"[pytest] Локальна БД {TEST_DB_NAME} готова.", flush=True)
 
     yield True
 
@@ -179,7 +176,6 @@ def isolated_test_database(test_settings: AppTestSettings, override_settings):
     cleanup_conn.close()
 
 
-# ==================== Test Client ====================
 @pytest.fixture(scope="module")
 def client() -> Generator[TestClient, None, None]:
     with TestClient(app) as c:
@@ -223,7 +219,7 @@ class _SmartCallMock(MagicMock):
                             "address": "123 Test St",
                             "manager_id": 3,
                         }
-                    raise AssertionError(f"Неожиданный вызов процедуры: {name}({kw})") from None
+                    raise AssertionError(f"Неочікуваний виклик процедури: {name}({kw})") from None
 
                 if name == "usp_User_GetById" and isinstance(res, dict):
                     res.setdefault("is_totp_enabled", res.get("role") in {"SpaceManager", "PlatformAdmin"})
@@ -235,7 +231,6 @@ class _SmartCallMock(MagicMock):
 # ==================== Database Mocking / Real DB ====================
 @pytest.fixture(autouse=True)
 def mock_db(request):
-    """Для обычных юнит-тестов мокает БД; если передана фикстура `real_db` — работает с CoworkingTest."""
     if "real_db" in request.fixturenames:
         yield None
         return
@@ -251,9 +246,8 @@ def mock_db(request):
 
 @pytest.fixture
 def real_db(isolated_test_database):
-    """Подключает тест напрямую к локальной тестовой БД CoworkingTest."""
     if not isolated_test_database:
-        pytest.skip(f"Не найден файл схемы {SQL_INIT_FILE}")
+        pytest.skip(f"Не знайдено файл схеми {SQL_INIT_FILE}")
     yield
 
 

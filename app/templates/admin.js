@@ -34,13 +34,11 @@
     setTimeout(() => el.remove(), 3800);
   }
 
-  // totp: null | { busy } | { err } | { secret, uri, err? } | { codes }
-  const S = { me: null, tab: "users", users: [], cos: [], bk: [], bkCo: "", log: [], ws: null, totp: null };
+    const S = { me: null, tab: "users", users: [], cos: [], bk: [], bkCo: "", log: [], ws: null, totp: null };
   const TABS = [["users", "Користувачі"], ["cos", "Коворкінги"], ["bk", "Бронювання"], ["log", "Журнал дій"]];
   const emailOf = (id) => { const u = S.users.find((x) => x.id === id); return u ? u.email : "#" + id; };
 
-  /* ---------- data ---------- */
-  async function load() {
+    async function load() {
     if (S.tab === "users" || S.tab === "cos" || S.tab === "log") S.users = await api("/users?page_size=200");
     if (S.tab === "cos" || S.tab === "bk") S.cos = await api("/coworkings?page_size=200");
     if (S.tab === "bk") {
@@ -61,8 +59,7 @@
     render();
   }
 
-  /* ---------- 2FA (TOTP) ---------- */
-  async function openTotp() {
+    async function openTotp() {
     if (S.me.is_totp_enabled === true && !confirm("2FA вже увімкнено. Згенерувати новий ключ?")) return;
     S.totp = { busy: true };
     render();
@@ -101,8 +98,7 @@
     if (inp) inp.focus();
   }
 
-  /* ---------- views ---------- */
-  function vUsers() {
+    function vUsers() {
     return `<div class="tw"><table><thead><tr><th>ПІБ</th><th>Телефон</th><th>Email</th><th>Роль</th><th>Статус</th><th>Створено</th><th></th></tr></thead><tbody>${S.users.map((u) => {
       const self = u.id === S.me.id, adm = u.role === "PlatformAdmin";
       const role = adm || self ? `<span class="pill role">${u.role === "PlatformAdmin" ? "Адміністратор" : u.role}</span>`
@@ -161,10 +157,9 @@
     else $("#modal-root").innerHTML = "";
   }
 
-  /* ---------- events ---------- */
-  const A = {
+    const A = {
     tab: (t) => { S.tab = t.dataset.t; run(async () => {}); },
-    "to-map": () => (location.href = "/"),
+    "to-map": () => (location.href = "index.html"),
     logout: () => { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} home(); },
     totp: () => openTotp(),
     "totp-done": () => { S.totp = null; render(); },
@@ -231,8 +226,7 @@
     if (e.key === "Escape" && (S.ws || S.totp)) A["m-close"]();
   });
 
-  /* ---------- init ---------- */
-  (async function () {
+    (async function () {
     if (!getTok()) return home();
     try {
       S.me = await api("/users/me");

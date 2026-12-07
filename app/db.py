@@ -1,3 +1,10 @@
+"""Тонкий шар над збереженими процедурами.
+
+call("usp_Name", Param=value, ...) -> list[dict] (ключі в snake_case)
+call(..., one=True)                -> dict | None
+Кожен виклик = окреме з'єднання + commit (ODBC-пул робить це дешевим).
+Помилки THROW / тригера / обмежень перетворюються на HTTPException.
+"""
 import logging
 import re
 import time
@@ -10,19 +17,19 @@ from .config import get_settings
 log = logging.getLogger("api.db")
 
 _STATUS_BY_CODE = {
-    50001: 403,  # користувача заблоковано
-    50002: 403,  # у чорному списку
-    50003: 409,  # місце закрите
-    50004: 404,  # не знайдено
-    50010: 409,  # email зайнятий
-    50011: 409,  # недопустимий перехід статусу
-    50012: 409,  # є залежні записи
-    50013: 409,  # оплата вже існує
-    50020: 429,  # занадто часті листи
-    50000: 409,  # RAISERROR з тригера (перетин броней)
-    3609: 409,   # транзакцію завершено в тригері
-    2627: 409, 2601: 409,  # дублікат unique
-    547: 409,    # FK / CHECK
+    50001: 403,
+    50002: 403,
+    50003: 409,
+    50004: 404,
+    50010: 409,
+    50011: 409,
+    50012: 409,
+    50013: 409,
+    50020: 429,
+    50000: 409,
+    3609: 409,
+    2627: 409, 2601: 409,
+    547: 409,
 }
 _ERR_RE = re.compile(r"\[SQL Server\](.*?)\s*\((\d+)\)", re.S)
 _SNAKE_RE = re.compile(r"(?<!^)(?=[A-Z])")
@@ -64,7 +71,6 @@ def _connect(autocommit: bool = False) -> pyodbc.Connection:
 
 
 def call(proc: str, one: bool = False, **params):
-    # None не передаємо, щоб спрацювали DEFAULT-значення параметрів процедури
     params = {k: v for k, v in params.items() if v is not None}
     args = ", ".join(f"@{k}=?" for k in params)
     sql = f"EXEC dbo.{proc} {args}".strip()

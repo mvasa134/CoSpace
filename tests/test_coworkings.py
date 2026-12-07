@@ -1,4 +1,3 @@
-"""Unit tests for coworkings router endpoints."""
 import pytest
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -40,9 +39,9 @@ class TestCoworkingsCreate:
         manager_id = 3
         created_coworking = {"id": 1, **sample_coworking, "manager_id": manager_id}
         mock_db.side_effect = [
-            {"id": manager_id, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            created_coworking,  # usp_Coworking_Create
-            None,  # audit
+            {"id": manager_id, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            created_coworking,
+            None,
         ]
 
         response = client.post(
@@ -59,10 +58,10 @@ class TestCoworkingsCreate:
     def test_create_coworking_admin_with_manager(self, client, admin_headers, mock_db, sample_coworking):
         """Test creating coworking as Admin with specific manager_id."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user (from Staff dependency)
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # _check_manager_user
-            {"id": 1, **sample_coworking, "manager_id": 3},  # usp_Coworking_Create
-            None,  # audit
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, **sample_coworking, "manager_id": 3},
+            None,
         ]
 
         response = client.post(
@@ -78,8 +77,8 @@ class TestCoworkingsCreate:
     def test_create_coworking_admin_invalid_manager(self, client, admin_headers, mock_db):
         """Test creating coworking as Admin with invalid manager."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 999, "email": "user@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # _check_manager_user - not a manager
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 999, "email": "user@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
         ]
 
         response = client.post(
@@ -131,11 +130,11 @@ class TestCoworkingsUpdate:
     def test_update_coworking_manager(self, client, manager_headers, mock_db, sample_coworking):
         """Test updating coworking as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_coworking,  # get_coworking (from ensure_can_manage)
-            None,  # usp_Coworking_Update
-            None,  # audit
-            {**sample_coworking, "name": "Updated", "address": "New Addr", "amenities": "New"},  # get_coworking after update
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_coworking,
+            None,
+            None,
+            {**sample_coworking, "name": "Updated", "address": "New Addr", "amenities": "New"},
         ]
 
         response = client.put(
@@ -151,8 +150,8 @@ class TestCoworkingsUpdate:
         """Test updating coworking managed by another manager."""
         other_coworking = {"id": 1, "manager_id": 999, "name": "Other", "address": "Addr", "amenities": None, "workspace_count": 0}
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            other_coworking,  # get_coworking
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            other_coworking,
         ]
 
         response = client.put(
@@ -167,11 +166,11 @@ class TestCoworkingsUpdate:
     def test_update_coworking_admin(self, client, admin_headers, mock_db, sample_coworking):
         """Test updating coworking as admin (can manage any)."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_coworking,  # get_coworking (from ensure_can_manage)
-            None,  # usp_Coworking_Update
-            None,  # audit
-            {**sample_coworking, "name": "Updated", "address": "New Addr", "amenities": "New"},  # get_coworking after update
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_coworking,
+            None,
+            None,
+            {**sample_coworking, "name": "Updated", "address": "New Addr", "amenities": "New"},
         ]
 
         response = client.put(
@@ -189,11 +188,11 @@ class TestCoworkingsAssignManager:
     def test_assign_manager_admin(self, client, admin_headers, mock_db, sample_coworking):
         """Test assigning manager as admin."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_coworking,  # get_coworking
-            {"id": 5, "email": "newmanager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # _check_manager_user
-            None,  # usp_Coworking_AssignManager
-            None,  # audit
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_coworking,
+            {"id": 5, "email": "newmanager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            None,
+            None,
             {**sample_coworking, "manager_id": 5},
         ]
 
@@ -209,9 +208,9 @@ class TestCoworkingsAssignManager:
     def test_assign_invalid_manager(self, client, admin_headers, mock_db, sample_coworking):
         """Test assigning non-manager user."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_coworking,  # get_coworking
-            {"id": 5, "email": "user@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # _check_manager_user - not a manager
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_coworking,
+            {"id": 5, "email": "user@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
         ]
 
         response = client.put(
@@ -239,10 +238,10 @@ class TestCoworkingsDelete:
     def test_delete_coworking_manager(self, client, manager_headers, mock_db, sample_coworking):
         """Test deleting coworking as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_coworking,  # get_coworking (from ensure_can_manage)
-            None,  # usp_Coworking_Delete
-            None,  # audit
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_coworking,
+            None,
+            None,
         ]
 
         response = client.delete("/coworkings/1", headers=manager_headers)
@@ -250,16 +249,14 @@ class TestCoworkingsDelete:
         assert response.status_code == 204
 
 
-# ==================== Workspace Tests ====================
-
 class TestWorkspacesList:
     """Tests for GET /coworkings/{coworking_id}/workspaces"""
 
     def test_list_workspaces(self, client, mock_db, sample_workspace):
         """Test listing workspaces in a coworking."""
         mock_db.side_effect = [
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 1, "workspace_count": 1},  # get_coworking
-            [sample_workspace],  # usp_Workspace_ListByCoworking
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 1, "workspace_count": 1},
+            [sample_workspace],
         ]
 
         response = client.get("/coworkings/1/workspaces")
@@ -287,7 +284,6 @@ class TestWorkspacesAvailable:
     def test_available_workspaces(self, client, mock_db, sample_workspace, future_datetime_range):
         """Test finding available workspaces."""
         start, end = future_datetime_range
-        # Use format without timezone to avoid + encoding issue
         start_str = start.strftime("%Y-%m-%dT%H:%M:%S")
         end_str = end.strftime("%Y-%m-%dT%H:%M:%S")
         mock_db.side_effect = [
@@ -304,7 +300,7 @@ class TestWorkspacesAvailable:
     def test_available_workspaces_invalid_range(self, client, mock_db, future_datetime):
         """Test available workspaces with end <= start."""
         start = future_datetime
-        end = future_datetime  # same time
+        end = future_datetime
 
         mock_db.return_value = {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 1, "workspace_count": 1}
 
@@ -323,10 +319,10 @@ class TestWorkspacesCreate:
     def test_create_workspace_manager(self, client, manager_headers, mock_db, sample_workspace):
         """Test creating workspace as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 0},  # ensure_can_manage -> get_coworking
-            {"id": 2, "coworking_id": 1, "type": "Meeting Room", "price_per_hour": 25.00, "is_open_for_booking": True},  # usp_Workspace_Create
-            None,  # audit
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 0},
+            {"id": 2, "coworking_id": 1, "type": "Meeting Room", "price_per_hour": 25.00, "is_open_for_booking": True},
+            None,
         ]
 
         response = client.post(
@@ -360,12 +356,12 @@ class TestWorkspaceUpdate:
     def test_update_workspace_manager(self, client, manager_headers, mock_db, sample_workspace):
         """Test updating workspace as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_workspace,  # _workspace_for_manager -> usp_Workspace_GetById
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            None,  # usp_Workspace_Update
-            None,  # audit
-            {**sample_workspace, "type": "Updated", "price_per_hour": Decimal("15.00")},  # usp_Workspace_GetById (updated)
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_workspace,
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            None,
+            None,
+            {**sample_workspace, "type": "Updated", "price_per_hour": Decimal("15.00")},
         ]
 
         response = client.put(
@@ -384,12 +380,12 @@ class TestWorkspaceSetOpen:
     def test_set_workspace_open(self, client, manager_headers, mock_db, sample_workspace):
         """Test setting workspace open/closed for booking."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_workspace,  # _workspace_for_manager -> usp_Workspace_GetById
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            None,  # usp_Workspace_SetOpen
-            None,  # audit
-            {**sample_workspace, "is_open_for_booking": False},  # usp_Workspace_GetById (updated)
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_workspace,
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            None,
+            None,
+            {**sample_workspace, "is_open_for_booking": False},
         ]
 
         response = client.put(
@@ -408,19 +404,17 @@ class TestWorkspaceDelete:
     def test_delete_workspace_manager(self, client, manager_headers, mock_db, sample_workspace, sample_coworking):
         """Test deleting workspace as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            sample_workspace,  # _workspace_for_manager -> usp_Workspace_GetById
-            sample_coworking,  # ensure_can_manage -> get_coworking
-            None,  # usp_Workspace_Delete
-            None,  # audit
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            sample_workspace,
+            sample_coworking,
+            None,
+            None,
         ]
 
         response = client.delete("/workspaces/1", headers=manager_headers)
 
         assert response.status_code == 204
 
-
-# ==================== Layout Tests ====================
 
 class TestLayout:
     """Tests for layout endpoints"""
@@ -445,11 +439,11 @@ class TestLayout:
     def test_save_layout_manager(self, client, manager_headers, mock_db):
         """Test saving layout as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            None,  # usp_Layout_Save
-            None,  # audit (called before usp_Layout_List)
-            [{"workspace_id": 1, "x": 10.0, "y": 20.0, "code": "A1", "features": "sw", "capacity": 1, "hall": "Main"}],  # usp_Layout_List
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            None,
+            None,
+            [{"workspace_id": 1, "x": 10.0, "y": 20.0, "code": "A1", "features": "sw", "capacity": 1, "hall": "Main"}],
         ]
 
         response = client.put(
@@ -467,9 +461,9 @@ class TestLayout:
     def test_save_layout_duplicate_workspace(self, client, manager_headers, mock_db):
         """Test saving layout with duplicate workspace_id."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 2},  # ensure_can_manage -> get_coworking
-            None,  # usp_Layout_Save (won't be called due to validation error)
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 2},
+            None,
         ]
 
         response = client.put(
@@ -482,13 +476,10 @@ class TestLayout:
         )
 
         assert response.status_code == 422
-        # FastAPI validation errors are in the detail array
         detail = response.json()["detail"]
         assert isinstance(detail, list)
         assert any("двічі" in str(d.get("msg", "")) for d in detail)
 
-
-# ==================== Shapes Tests ====================
 
 class TestShapes:
     """Tests for shapes endpoints"""
@@ -511,11 +502,11 @@ class TestShapes:
     def test_save_shapes_manager(self, client, manager_headers, mock_db):
         """Test saving shapes as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            None,  # usp_Shape_Save
-            None,  # audit (called before usp_Shape_List)
-            [{"kind": "wall", "hall": "Main", "x1": 0, "y1": 0, "x2": 100, "y2": 0, "label": None}],  # usp_Shape_List
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            None,
+            None,
+            [{"kind": "wall", "hall": "Main", "x1": 0, "y1": 0, "x2": 100, "y2": 0, "label": None}],
         ]
 
         response = client.put(
@@ -530,8 +521,6 @@ class TestShapes:
         assert len(data) == 1
         assert data[0]["kind"] == "wall"
 
-
-# ==================== Settings Tests ====================
 
 class TestSettings:
     """Tests for settings endpoints"""
@@ -554,11 +543,11 @@ class TestSettings:
     def test_save_settings_manager(self, client, manager_headers, mock_db):
         """Test saving settings as manager."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            None,  # usp_Settings_Save
-            None,  # audit (called before usp_Settings_Get)
-            {"open_hour": 10, "close_hour": 22, "max_desk_hours": 3, "max_room_hours": 6},  # usp_Settings_Get
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            None,
+            None,
+            {"open_hour": 10, "close_hour": 22, "max_desk_hours": 3, "max_room_hours": 6},
         ]
 
         response = client.put(
@@ -577,8 +566,8 @@ class TestSettings:
     def test_save_settings_invalid_hours(self, client, manager_headers, mock_db):
         """Test saving settings with close_hour <= open_hour."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
         ]
 
         response = client.put(
@@ -588,13 +577,10 @@ class TestSettings:
         )
 
         assert response.status_code == 422
-        # FastAPI validation errors are in the detail array
         detail = response.json()["detail"]
         assert isinstance(detail, list)
         assert any("пізніше" in str(d.get("msg", "")) for d in detail)
 
-
-# ==================== Blacklist Tests ====================
 
 class TestBlacklist:
     """Tests for blacklist endpoints"""
@@ -605,9 +591,9 @@ class TestBlacklist:
             {"id": 1, "user_id": 5, "email": "bad@example.com", "coworking_id": 1, "reason": "Spam"},
         ]
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            blacklist,  # usp_Blacklist_ListByCoworking
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            blacklist,
         ]
 
         response = client.get("/coworkings/1/blacklist", headers=manager_headers)
@@ -620,10 +606,10 @@ class TestBlacklist:
     def test_add_to_blacklist_manager(self, client, manager_headers, mock_db):
         """Test adding user to blacklist."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            {"id": 1, "user_id": 5, "email": "bad@example.com", "coworking_id": 1, "reason": "Spam"},  # usp_Blacklist_Add
-            None,  # audit
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            {"id": 1, "user_id": 5, "email": "bad@example.com", "coworking_id": 1, "reason": "Spam"},
+            None,
         ]
 
         response = client.post(
@@ -638,18 +624,16 @@ class TestBlacklist:
     def test_remove_from_blacklist_manager(self, client, manager_headers, mock_db):
         """Test removing user from blacklist."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            None,  # usp_Blacklist_Remove
-            None,  # audit
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            None,
+            None,
         ]
 
         response = client.delete("/coworkings/1/blacklist/5", headers=manager_headers)
 
         assert response.status_code == 204
 
-
-# ==================== Coworking Bookings Tests ====================
 
 class TestCoworkingBookings:
     """Tests for GET /coworkings/{coworking_id}/bookings (manager view)"""
@@ -660,9 +644,9 @@ class TestCoworkingBookings:
             {"id": 1, "user_id": 1, "email": "user@example.com", "workspace_id": 1, "workspace_type": "Desk", "coworking_id": 1, "coworking_name": "Test", "price_per_hour": Decimal("10.00"), "start_time": datetime.now(timezone.utc), "end_time": datetime.now(timezone.utc), "status": "Pending"},
         ]
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            bookings,  # usp_Booking_ListByCoworking
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            bookings,
         ]
 
         response = client.get("/coworkings/1/bookings", headers=manager_headers)
@@ -674,9 +658,9 @@ class TestCoworkingBookings:
     def test_list_coworking_bookings_with_filters(self, client, manager_headers, mock_db):
         """Test listing bookings with date and status filters."""
         mock_db.side_effect = [
-            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},  # ensure_can_manage -> get_coworking
-            [],  # usp_Booking_ListByCoworking
+            {"id": 3, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": 1, "name": "Test", "address": "Addr", "amenities": None, "manager_id": 3, "workspace_count": 1},
+            [],
         ]
 
         response = client.get("/coworkings/1/bookings?from=2024-01-01T00:00:00&to=2024-12-31T23:59:59&status=Confirmed", headers=manager_headers)

@@ -15,10 +15,9 @@ class TestAuditList:
             {"id": 1, "user_id": 1, "action": "login", "created_at": datetime.now(timezone.utc)},
             {"id": 2, "user_id": 2, "action": "booking.create", "created_at": datetime.now(timezone.utc)},
         ]
-        # Mock both usp_User_GetById (for current_user) and usp_AuditLog_List
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById
-            audit_logs,  # usp_AuditLog_List
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            audit_logs,
         ]
 
         response = client.get("/audit", headers=admin_headers)
@@ -31,11 +30,10 @@ class TestAuditList:
     def test_list_audit_with_filters(self, client, admin_headers, mock_db):
         """Test listing audit logs with filters."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById
-            [],  # usp_AuditLog_List
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            [],
         ]
 
-        # Use datetime without timezone for URL params to avoid + encoding issue
         start = datetime.now(timezone.utc) - timedelta(days=7)
         end = datetime.now(timezone.utc)
         start_str = start.strftime("%Y-%m-%dT%H:%M:%S")
@@ -51,8 +49,8 @@ class TestAuditList:
     def test_list_audit_pagination(self, client, admin_headers, mock_db):
         """Test audit logs pagination."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById
-            [],  # usp_AuditLog_List
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            [],
         ]
 
         response = client.get("/audit?offset=100&page_size=200", headers=admin_headers)

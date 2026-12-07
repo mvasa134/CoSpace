@@ -301,7 +301,6 @@ class TestToDbDt:
         """Test converting datetime with timezone offset."""
         dt = datetime(2024, 1, 15, 12, 30, 45, tzinfo=timezone(timedelta(hours=2)))
         result = to_db_dt(dt)
-        # Should convert to UTC: 10:30:45
         assert result == datetime(2024, 1, 15, 10, 30, 45)
         assert result.tzinfo is None
 

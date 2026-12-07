@@ -26,7 +26,6 @@ _PAGE_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 _2FA_REQUIRED_ROLES = {"SpaceManager", "PlatformAdmin"}
 
 
-# ---------- helpers ----------
 def _issue_token(user_id: int, purpose: str, ttl: timedelta) -> str:
     token, token_hash = new_email_token()
     call(
@@ -73,7 +72,6 @@ document.getElementById('f').onsubmit = async (e) => {
 </script></html>"""
 
 
-# ---------- реєстрація / вхід ----------
 @router.post("/register", response_model=s.UserOut, status_code=201)
 def register(body: s.RegisterIn, background: BackgroundTasks):
     cfg = get_settings()
@@ -131,8 +129,6 @@ def login(body: s.LoginIn, response: Response):
                 headers={"X-Auth-Step": "totp_required"},
             )
     elif u["role"] in _2FA_REQUIRED_ROLES:
-        # Для SpaceManager та PlatformAdmin 2FA обов'язкова:
-        # видаємо токен для проходження /auth/totp/setup + /auth/totp/enable і просимо фронт відкрити вікно TOTP
         totp_setup_required = True
         response.headers["X-Auth-Step"] = "totp_setup_required"
 
@@ -146,7 +142,6 @@ def login(body: s.LoginIn, response: Response):
     }
 
 
-# ---------- підтвердження email ----------
 @router.post("/verify-email", response_model=s.MessageOut)
 def verify_email(body: s.TokenIn):
     uid = _consume(body.token, "VerifyEmail")
@@ -182,7 +177,6 @@ def resend_verification(body: s.EmailIn, background: BackgroundTasks):
     return _UNIFORM
 
 
-# ---------- скидання пароля ----------
 @router.post("/forgot-password", response_model=s.MessageOut, status_code=202)
 def forgot_password(body: s.EmailIn, background: BackgroundTasks):
     cfg = get_settings()
@@ -229,7 +223,6 @@ def change_password(body: s.ChangePasswordIn, background: BackgroundTasks, user:
     background.add_task(mailer.send_password_changed, user["email"])
 
 
-# ---------- Google Authenticator (TOTP) ----------
 @router.post("/totp/setup", response_model=s.TotpSetupOut)
 def totp_setup(user: dict = Depends(current_user)):
     """Крок 1: генерує секрет. Покажіть otpauth_uri як QR-код і попросіть ввести перший код."""

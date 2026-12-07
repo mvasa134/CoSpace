@@ -15,7 +15,6 @@ def to_db_dt(dt: datetime) -> datetime:
     return dt.replace(microsecond=0)
 
 
-# ---------- auth ----------
 class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
@@ -75,7 +74,6 @@ class ResetPasswordIn(TokenIn):
     new_password: str = Field(min_length=8, max_length=128)
 
 
-# ---------- users ----------
 class UserOut(BaseModel):
     id: int
     email: str
@@ -96,7 +94,6 @@ class BlockedIn(BaseModel):
     is_blocked: bool
 
 
-# ---------- coworking / workspace ----------
 class CoworkingUpdateIn(BaseModel):
     name: str = Field(min_length=1, max_length=150)
     address: str = Field(min_length=1, max_length=255)
@@ -104,7 +101,7 @@ class CoworkingUpdateIn(BaseModel):
 
 
 class CoworkingIn(CoworkingUpdateIn):
-    manager_id: Optional[int] = None   # лише PlatformAdmin; для SpaceManager = він сам
+    manager_id: Optional[int] = None
 
 
 class CoworkingOut(BaseModel):
@@ -156,7 +153,6 @@ class BlacklistOut(BaseModel):
     reason: Optional[str] = None
 
 
-# ---------- booking / payment ----------
 class _TimeRange(BaseModel):
     start_time: datetime
     end_time: datetime
@@ -219,13 +215,12 @@ class AuditOut(BaseModel):
     created_at: datetime
 
 
-# ---------- план залу ----------
 class LayoutItemIn(BaseModel):
     workspace_id: int
     x: float = Field(ge=0, le=100)
     y: float = Field(ge=0, le=100)
     code: Optional[str] = Field(None, max_length=20)
-    features: str = Field("s", max_length=3, pattern="^[swp]*$")   # s=розетка, w=вікно, p=ПК
+    features: str = Field("s", max_length=3, pattern="^[swp]*$")
     capacity: int = Field(1, ge=1, le=50)
     hall: str = Field("Основний зал", min_length=1, max_length=60)
 
@@ -263,7 +258,6 @@ class ShapeOut(ShapeIn):
     pass
 
 
-# ---------- налаштування коворкінгу ----------
 class SettingsIn(BaseModel):
     open_hour: int = Field(ge=0, le=23)
     close_hour: int = Field(ge=1, le=24)

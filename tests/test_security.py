@@ -55,7 +55,6 @@ class TestPasswordHashing:
 
     def test_long_password(self):
         """Test hashing very long password (bcrypt limit is 72 bytes after prehash)."""
-        # The prehash uses SHA-256 then base64, so input can be any length
         long_password = "x" * 200
         hashed = hash_password(long_password)
         assert verify_password(long_password, hashed) is True
@@ -89,15 +88,13 @@ class TestJWT:
 
     def test_decode_token_expired(self):
         """Test decoding expired token."""
-        # Create a token with very short expiry by patching settings
         with patch("app.security.get_settings") as mock_settings:
             mock_settings.return_value = MagicMock(
                 jwt_secret="test-secret",
-                jwt_expire_min=-1  # Already expired
+                jwt_expire_min=-1
             )
             token, _ = create_access_token(123)
 
-        # Wait a moment and try to decode
         import time
         time.sleep(0.1)
         with pytest.raises(Exception):
@@ -132,7 +129,7 @@ class TestTOTP:
         """Test generating new TOTP secret."""
         secret = new_totp_secret()
         assert isinstance(secret, str)
-        assert len(secret) == 32  # Base32 encoded 20 bytes
+        assert len(secret) == 32
 
     def test_totp_secret_unique(self):
         """Test that secrets are unique."""
@@ -164,8 +161,8 @@ class TestTOTP:
         uri = provisioning_uri(secret, email)
         assert isinstance(uri, str)
         assert uri.startswith("otpauth://totp/")
-        assert "CoworkingBooking" in uri  # default issuer from settings
-        assert "test%40example.com" in uri  # URL-encoded email
+        assert "CoworkingBooking" in uri
+        assert "test%40example.com" in uri
         assert secret in uri
 
     def test_match_totp_step_valid(self):
@@ -189,7 +186,6 @@ class TestTOTP:
         secret = new_totp_secret()
         totp = __import__('pyotp').TOTP(secret)
 
-        # Get code from 30 seconds ago (previous window)
         import time
         prev_step = int(time.time() // 30) - 1
         prev_code = totp.at(prev_step * 30)
@@ -204,7 +200,6 @@ class TestTOTP:
         totp = __import__('pyotp').TOTP(secret)
         current_code = totp.now()
 
-        # Add spaces
         code_with_spaces = " ".join(current_code[i:i+2] for i in range(0, len(current_code), 2))
         step = match_totp_step(secret, code_with_spaces)
         assert step is not None
@@ -231,9 +226,8 @@ class TestRecoveryCodes:
             assert "-" in code
             parts = code.split("-")
             assert len(parts) == 2
-            assert len(parts[0]) == 8  # 4 bytes = 8 hex chars
+            assert len(parts[0]) == 8
             assert len(parts[1]) == 8
-            # Verify they're valid hex
             int(parts[0], 16)
             int(parts[1], 16)
 
@@ -247,7 +241,7 @@ class TestRecoveryCodes:
         code = "abcd-efgh"
         hashed = hash_recovery(code)
         assert isinstance(hashed, str)
-        assert len(hashed) == 64  # SHA-256 hex
+        assert len(hashed) == 64
 
     def test_hash_recovery_case_insensitive(self):
         """Test recovery code hashing is case insensitive."""
@@ -276,7 +270,7 @@ class TestEmailTokens:
         token = "test-token-123"
         hashed = hash_token(token)
         assert isinstance(hashed, str)
-        assert len(hashed) == 64  # SHA-256 hex
+        assert len(hashed) == 64
 
     def test_hash_token_deterministic(self):
         """Test token hashing is deterministic."""
@@ -287,7 +281,7 @@ class TestEmailTokens:
         """Test generating new email token."""
         token, token_hash = new_email_token()
         assert isinstance(token, str)
-        assert len(token) > 20  # URL-safe base64
+        assert len(token) > 20
         assert isinstance(token_hash, str)
         assert len(token_hash) == 64
         assert token_hash == hash_token(token)

@@ -1,12 +1,9 @@
-"""Unit tests for database utility functions."""
 import pytest
-from datetime import datetime, timezone
 from unittest.mock import patch, MagicMock, call
 
 import pyodbc
 
 from app.db import call, ping, _snake, _translate, _connect
-from app.config import Settings
 
 
 class TestSnakeCase:
@@ -20,7 +17,6 @@ class TestSnakeCase:
 
     def test_snake_case_with_acronyms(self):
         """Test converting with acronyms."""
-        # The current implementation inserts _ before each capital letter
         assert _snake("XMLParser") == "x_m_l_parser"
         assert _snake("HTTPSConnection") == "h_t_t_p_s_connection"
         assert _snake("UserID") == "user_i_d"
@@ -146,7 +142,6 @@ class TestCall:
         result = call("usp_TestProc", Param1="value1", Param2=123)
 
         assert result == [{"id": 1}]
-        # Check that parameters were passed
         args, kwargs = mock_cursor.execute.call_args
         assert "value1" in args
         assert 123 in args
@@ -192,7 +187,6 @@ class TestCall:
         result = call("usp_TestProc", Param1="value", Param2=None, Param3=123)
 
         assert result == [{"id": 1}]
-        # Should only have Param1 and Param3
         args, kwargs = mock_cursor.execute.call_args
         sql = args[0]
         assert "@Param1=?" in sql
@@ -254,7 +248,7 @@ class TestPing:
         mock_conn.cursor.return_value = mock_cursor
         mock_connect.return_value = mock_conn
 
-        ping()  # Should not raise
+        ping()
 
         mock_cursor.execute.assert_called_once_with("SELECT 1")
 
@@ -302,11 +296,10 @@ class TestConnect:
         mock_settings.conn_str = "test-connection-string"
         mock_get_settings.return_value = mock_settings
 
-        # Fail first 2 times, succeed on 3rd
         mock_pyodbc_connect.side_effect = [
             pyodbc.Error("Fail 1"),
             pyodbc.Error("Fail 2"),
-            MagicMock(),  # Success
+            MagicMock(),
         ]
 
         conn = _connect()

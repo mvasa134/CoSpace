@@ -100,8 +100,8 @@
   const S = {
     me: null,
     tab: "bk",
-    bkFilter: "all", // all | req
-    co: null,
+    bkFilter: "all",
+      co: null,
     cos: [],
     bk: [],
     ws: [],
@@ -114,7 +114,7 @@
     selShape: null,
     dirty: false,
     totp: null,
-    modal: null, // null | { kind: 'cancel', bk, total, pct, amount, checked, err, busy } | { kind: 'manual', err, busy }
+    modal: null,
   };
 
   const TABS = [
@@ -142,8 +142,7 @@
     return [...set];
   }
 
-  /* ---------- data ---------- */
-  async function load() {
+    async function load() {
     const allCos = await api("/coworkings?page_size=200");
     S.cos =
       S.me && S.me.role === "PlatformAdmin"
@@ -222,8 +221,7 @@
     render();
   }
 
-  /* ---------- 2FA (TOTP) ---------- */
-  async function openTotp(forced) {
+    async function openTotp(forced) {
     if (S.me && S.me.is_totp_enabled === true && !forced) return toast("2FA вже увімкнено.", "ok");
     const f = !!forced || (S.me && S.me.is_totp_enabled === false);
     S.totp = { busy: true, forced: f };
@@ -268,8 +266,7 @@
     if (inp) inp.focus();
   }
 
-  /* ---------- modals: cancel & refund / manual booking ---------- */
-  function openCancelModal(bookingId) {
+    function openCancelModal(bookingId) {
     const b = S.bk.find((x) => String(x.id) === String(bookingId));
     if (!b) return;
     const total = bkTotal(b);
@@ -398,8 +395,7 @@
     }
   }
 
-  /* ---------- views ---------- */
-  function vBk() {
+    function vBk() {
     if (!S.co) return `<div class="empty card"><b>Коворкінг не призначено</b><span>Зверніться до адміністратора платформи.</span></div>`;
     const sorted = S.bk.slice().sort((a, b) => String(b.start_time).localeCompare(String(a.start_time)));
     const reqs = sorted.filter((b) => b.cancel_requested && (b.status === "Pending" || b.status === "Confirmed"));
@@ -653,8 +649,7 @@
     renderModal();
   }
 
-  /* ---------- plan pointer interactions ---------- */
-  let drag = null;
+    let drag = null;
 
   function canvasPct(e) {
     const box = $("#plan-canvas").getBoundingClientRect();
@@ -742,8 +737,7 @@
     }
   });
 
-  /* ---------- events ---------- */
-  const A = {
+    const A = {
     tab: (t) => {
       S.tab = t.dataset.t;
       run(async () => {});

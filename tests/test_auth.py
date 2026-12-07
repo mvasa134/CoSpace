@@ -1,4 +1,3 @@
-"""Unit tests for auth router endpoints."""
 from datetime import datetime, timezone
 from unittest.mock import patch
 

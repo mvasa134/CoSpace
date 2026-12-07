@@ -46,7 +46,6 @@ def _deliver(srv: smtplib.SMTP, s, msg: EmailMessage) -> None:
     srv.send_message(msg)
 
 
-# ---------- шаблони ----------
 def send_verification(to: str, token: str) -> None:
     s = get_settings()
     send_email(

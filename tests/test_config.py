@@ -1,4 +1,3 @@
-"""Unit tests for config module."""
 import pytest
 from unittest.mock import patch
 
@@ -10,7 +9,6 @@ class TestSettings:
 
     def test_settings_defaults(self):
         """Test default values."""
-        # Create a fresh Settings instance with test values
         settings = Settings(
             jwt_secret="test-secret",
             totp_enc_key="V8ZUoa0b41F-tpj3bQilzQABUj759HPR9npeu_YoZJg=",
@@ -97,7 +95,7 @@ class TestSettings:
             "DB_SERVER": "myserver",
             "DB_NAME": "MyDB",
             "DB_USER": "myuser",
-            "DB_PASSWORD": "pass}word",  # Test brace escaping
+            "DB_PASSWORD": "pass}word",
             "JWT_SECRET": "secret",
             "TOTP_ENC_KEY": "ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg=",
         }, clear=True):
@@ -107,7 +105,7 @@ class TestSettings:
             assert "SERVER=myserver" in conn_str
             assert "DATABASE=MyDB" in conn_str
             assert "UID=myuser" in conn_str
-            assert "PWD={pass}}word}" in conn_str  # Braces escaped
+            assert "PWD={pass}}word}" in conn_str
             assert "Trusted_Connection=yes" not in conn_str
             assert "Encrypt=yes" in conn_str
             assert "TrustServerCertificate=no" in conn_str
@@ -139,9 +137,6 @@ class TestSettings:
 
     def test_settings_required_fields(self):
         """Test that required fields raise error if missing."""
-        # When creating Settings directly, we must provide required fields
-        # The validation happens when loading from env, not when constructing directly
-        # So we test that loading from empty env raises error
         with patch.dict("os.environ", {}, clear=True):
             with pytest.raises(Exception):
                 Settings(_env_file=None, _env_file_encoding=None)
@@ -153,7 +148,7 @@ class TestSettings:
             "TOTP_ENC_KEY": "ZmDfcTF7_60GrrY167zsiPd67pEvs0aGOv2oasOM1Pg=",
             "NONEXISTENT_FIELD": "value",
         }, clear=True):
-            settings = Settings()  # Should not raise
+            settings = Settings()
 
 
 class TestGetSettings:
@@ -167,7 +162,7 @@ class TestGetSettings:
         }, clear=True):
             s1 = get_settings()
             s2 = get_settings()
-            assert s1 is s2  # Same instance due to lru_cache
+            assert s1 is s2
 
     def test_get_settings_returns_settings(self):
         """Test that get_settings returns Settings instance."""

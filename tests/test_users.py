@@ -1,10 +1,5 @@
 """Unit tests for users router endpoints."""
 import pytest
-from datetime import datetime, timezone
-from unittest.mock import MagicMock, patch
-
-from app.main import app
-from app.schemas import RoleName
 
 
 class TestUsersMe:
@@ -41,10 +36,9 @@ class TestUsersList:
 
     def test_list_users_admin(self, client, admin_headers, mock_db):
         """Test listing users as admin."""
-        # Mock both usp_User_GetById (for current_user) and usp_User_List
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById
-            [  # usp_User_List
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            [
                 {"id": 1, "email": "user1@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
                 {"id": 2, "email": "user2@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
             ],
@@ -60,10 +54,10 @@ class TestUsersList:
     def test_list_users_with_filters(self, client, admin_headers, mock_db):
         """Test listing users with role filter and search."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
             [
                 {"id": 1, "email": "manager@example.com", "role": "SpaceManager", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
-            ],  # usp_User_List
+            ],
         ]
 
         response = client.get("/users?role=SpaceManager&q=manager", headers=admin_headers)
@@ -73,8 +67,8 @@ class TestUsersList:
     def test_list_users_pagination(self, client, admin_headers, mock_db):
         """Test listing users with pagination."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById
-            [],  # usp_User_List
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            [],
         ]
 
         response = client.get("/users?offset=10&page_size=20", headers=admin_headers)
@@ -101,8 +95,8 @@ class TestUsersGet:
         """Test getting specific user as admin."""
         user_id = 1
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById (current_user)
-            {"id": user_id, "email": "user@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById (target user)
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            {"id": user_id, "email": "user@example.com", "role": "Client", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
         ]
 
         response = client.get(f"/users/{user_id}", headers=admin_headers)
@@ -115,8 +109,8 @@ class TestUsersGet:
     def test_get_user_not_found(self, client, admin_headers, mock_db):
         """Test getting nonexistent user."""
         mock_db.side_effect = [
-            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # usp_User_GetById (current_user)
-            None,  # usp_User_GetById (target user not found)
+            {"id": 2, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            None,
         ]
 
         response = client.get("/users/999", headers=admin_headers)
@@ -139,9 +133,9 @@ class TestUsersSetRole:
         target_id = 1
         admin_id = 2
         mock_db.side_effect = [
-            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user from admin_headers
-            None,  # usp_User_SetRole
-            None,  # audit log call
+            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            None,
+            None,
         ]
 
         response = client.put(f"/users/{target_id}/role", json={"role": "SpaceManager"}, headers=admin_headers)
@@ -181,9 +175,9 @@ class TestUsersSetBlocked:
         target_id = 1
         admin_id = 2
         mock_db.side_effect = [
-            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            None,  # usp_User_SetBlocked
-            None,  # audit log call
+            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            None,
+            None,
         ]
 
         response = client.put(f"/users/{target_id}/blocked", json={"is_blocked": True}, headers=admin_headers)
@@ -195,9 +189,9 @@ class TestUsersSetBlocked:
         target_id = 1
         admin_id = 2
         mock_db.side_effect = [
-            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            None,  # usp_User_SetBlocked
-            None,  # audit log call
+            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            None,
+            None,
         ]
 
         response = client.put(f"/users/{target_id}/blocked", json={"is_blocked": False}, headers=admin_headers)
@@ -231,9 +225,9 @@ class TestUsersDelete:
         target_id = 1
         admin_id = 2
         mock_db.side_effect = [
-            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},  # current_user
-            None,  # usp_User_Delete
-            None,  # audit log call
+            {"id": admin_id, "email": "admin@example.com", "role": "PlatformAdmin", "is_blocked": False, "is_email_verified": True, "created_at": "2024-01-01T00:00:00"},
+            None,
+            None,
         ]
 
         response = client.delete(f"/users/{target_id}", headers=admin_headers)

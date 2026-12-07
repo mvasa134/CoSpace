@@ -22,7 +22,6 @@ def _check_manager_user(user_id: int) -> None:
         raise HTTPException(400, "Менеджером може бути лише SpaceManager або PlatformAdmin.")
 
 
-# ================= Coworking =================
 @router.get("/coworkings", response_model=list[s.CoworkingOut])
 def list_coworkings(
     q: Optional[str] = None,
@@ -76,7 +75,6 @@ def delete_coworking(coworking_id: int, user: dict = Depends(Staff)):
     audit(user["id"], f"coworking.delete #{coworking_id}")
 
 
-# ================= Workspace =================
 @router.get("/coworkings/{coworking_id}/workspaces", response_model=list[s.WorkspaceOut])
 def list_workspaces(coworking_id: int, only_open: bool = False):
     get_coworking(coworking_id)
@@ -145,7 +143,6 @@ def delete_workspace(workspace_id: int, user: dict = Depends(Staff)):
     audit(user["id"], f"workspace.delete #{workspace_id}")
 
 
-# ================= План залу =================
 @router.get("/coworkings/{coworking_id}/layout", response_model=list[s.LayoutItemOut])
 def get_layout(coworking_id: int):
     get_coworking(coworking_id)
@@ -191,7 +188,6 @@ def save_settings(coworking_id: int, body: s.SettingsIn, user: dict = Depends(St
     return call("usp_Settings_Get", one=True, CoworkingId=coworking_id)
 
 
-# ================= Blacklist =================
 @router.get("/coworkings/{coworking_id}/blacklist", response_model=list[s.BlacklistOut])
 def list_blacklist(coworking_id: int, user: dict = Depends(Staff)):
     ensure_can_manage(user, coworking_id)
@@ -214,7 +210,6 @@ def remove_from_blacklist(coworking_id: int, user_id: int, user: dict = Depends(
     audit(user["id"], f"blacklist.remove coworking #{coworking_id} user #{user_id}")
 
 
-# ================= Бронювання коворкінгу (для менеджера) =================
 @router.get("/coworkings/{coworking_id}/bookings", response_model=list[s.BookingOut])
 def coworking_bookings(
     coworking_id: int,

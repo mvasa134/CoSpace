@@ -163,7 +163,6 @@ class TestSendEmail:
         with patch("app.mailer.get_settings", return_value=mock_settings):
             send_email("to@example.com", "Test Subject", "Test body content")
 
-        # Check the message that was sent
         sent_msg = mock_smtp.send_message.call_args[0][0]
         assert isinstance(sent_msg, EmailMessage)
         assert sent_msg["Subject"] == "Test Subject"

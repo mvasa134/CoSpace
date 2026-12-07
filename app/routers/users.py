@@ -13,7 +13,7 @@ Admin = require_roles(ADMIN)
 
 @router.get("/me", response_model=s.UserOut)
 def me(user: dict = Depends(current_user)):
-    if "is_totp_enabled" not in user:   # клиенты: проверка не нужна, но поле отдаём
+    if "is_totp_enabled" not in user:
         a = call("usp_User_GetForLogin", one=True, Email=user["email"])
         user["is_totp_enabled"] = bool(a and a["is_totp_enabled"])
     return user

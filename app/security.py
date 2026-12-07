@@ -14,9 +14,7 @@ from cryptography.fernet import Fernet
 from .config import get_settings
 
 
-# ---------- паролі ----------
 def _prehash(password: str) -> bytes:
-    # bcrypt відхиляє >72 байт -> попередньо стискаємо SHA-256
     return base64.b64encode(hashlib.sha256(password.encode()).digest())
 
 
@@ -31,7 +29,6 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
-# ---------- JWT ----------
 def create_access_token(user_id: int) -> tuple[str, int]:
     s = get_settings()
     now = datetime.now(timezone.utc)
@@ -44,7 +41,6 @@ def decode_token(token: str) -> dict:
     return jwt.decode(token, get_settings().jwt_secret, algorithms=["HS256"])
 
 
-# ---------- TOTP (Google Authenticator) ----------
 def _fernet() -> Fernet:
     return Fernet(get_settings().totp_enc_key.encode())
 
@@ -76,7 +72,6 @@ def match_totp_step(secret: str, code: str) -> Optional[int]:
     return None
 
 
-# ---------- резервні коди ----------
 def new_recovery_codes(n: int = 10) -> list[str]:
     return [f"{secrets.token_hex(4)}-{secrets.token_hex(4)}" for _ in range(n)]
 
@@ -85,7 +80,6 @@ def hash_recovery(code: str) -> str:
     return hashlib.sha256(code.strip().lower().replace("-", "").encode()).hexdigest()
 
 
-# ---------- токени з листів (verify / reset) ----------
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 

@@ -1,4 +1,3 @@
-import argparse
 import os
 import re
 import sys
@@ -62,12 +61,12 @@ def iter_batches(path: Path, procs_only: bool = False) -> list[str]:
 
 def run_init(cur, path: Path, procs_only: bool = False) -> None:
     if not path.exists():
-        print(f"!! файл не найден: {path}")
+        print(f"!! файл не знайдено: {path}")
         sys.exit(1)
 
     batches = iter_batches(path, procs_only=procs_only)
-    mode = "процедур" if procs_only else "объектов схемы и процедур"
-    print(f">> {path.name}: выполняю {len(batches)} batch(es) ({mode})")
+    mode = "процедур" if procs_only else "об'єктів схеми та процедур"
+    print(f">> {path.name}: виконую {len(batches)} batch(es) ({mode})")
 
     for i, batch in enumerate(batches, 1):
         try:
@@ -75,14 +74,14 @@ def run_init(cur, path: Path, procs_only: bool = False) -> None:
             while cur.nextset():
                 pass
         except pyodbc.Error as e:
-            print(f"!! ошибка в batch #{i} файла {path.name}:\n{batch[:300]}...\n{e}")
+            print(f"!! помилка в batch #{i} файлу {path.name}:\n{batch[:300]}...\n{e}")
             sys.exit(1)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--procs-only", action="store_true", help="Обновить только хранимые процедуры")
-    ap.add_argument("--app-user", action="store_true", help="Создать пользователя coworking_api с правами EXECUTE")
+    ap.add_argument("--procs-only", action="store_true", help="Оновити лише збережені процедури")
+    ap.add_argument("--app-user", action="store_true", help="Створити користувача coworking_api з правами EXECUTE")
     args = ap.parse_args()
 
     conn = pyodbc.connect(conn_str(), autocommit=True)
@@ -93,7 +92,7 @@ def main() -> None:
     if args.procs_only:
         run_init(cur, INIT_SQL, procs_only=True)
     elif schema_exists:
-        print(">> таблицы уже существуют, обновляю только хранимые процедуры")
+        print(">> таблиці вже існують, оновлюю лише збережені процедури")
         run_init(cur, INIT_SQL, procs_only=True)
     else:
         run_init(cur, INIT_SQL, procs_only=False)
@@ -105,7 +104,7 @@ def main() -> None:
             f"CREATE USER [coworking_api] WITH PASSWORD = N'{pwd}'"
         )
         cur.execute("GRANT EXECUTE ON SCHEMA::dbo TO [coworking_api]")
-        print(">> пользователь coworking_api создан (только EXECUTE). Укажи его в DB_USER/DB_PASSWORD для API.")
+        print(">> користувача coworking_api створено (лише EXECUTE). Вкажи його в DB_USER/DB_PASSWORD для API.")
 
     cur.close()
     conn.close()

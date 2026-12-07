@@ -11,25 +11,23 @@ class Settings(BaseSettings):
     db_user: str = ""
     db_password: str = ""
     db_driver: str = "ODBC Driver 18 for SQL Server"
-    db_trust_cert: bool = False   # для Azure SQL сертифікат валідний -> False
+    db_trust_cert: bool = False
 
     jwt_secret: str
     jwt_expire_min: int = 60
-    totp_enc_key: str          # Fernet key (шифрування TOTP-секретів у БД)
+    totp_enc_key: str
     totp_issuer: str = "CoworkingBooking"
     cors_origins: str = "*"
 
-    # --- SMTP (порожній smtp_host = dev-режим: лист не відправляється, а друкується в лог) ---
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
     smtp_password: str = ""
-    smtp_starttls: bool = True      # порт 587
-    smtp_ssl: bool = False          # порт 465 (неявний TLS); тоді smtp_starttls ігнорується
+    smtp_starttls: bool = True
+    smtp_ssl: bool = False
     smtp_from: str = "no-reply@example.com"
     smtp_from_name: str = "Coworking"
 
-    # --- листи ---
     require_email_verification: bool = True
     verify_token_ttl_hours: int = 24
     reset_token_ttl_minutes: int = 60
