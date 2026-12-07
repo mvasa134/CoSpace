@@ -427,3 +427,12 @@ def future_datetime_range(future_datetime: datetime) -> tuple[datetime, datetime
     start = future_datetime.replace(hour=10, minute=0, second=0, microsecond=0)
     end = start + timedelta(hours=2)
     return start, end
+
+@pytest.fixture(autouse=True)
+def _no_db_pool(monkeypatch):
+    """Юнит-тести працюють без пулу з'єднань (кожен виклик = окреме з'єднання); пул тестується окремо."""
+    import app.db as dbmod
+    monkeypatch.setattr(dbmod, "POOL_SIZE", 0)
+    dbmod._pool.clear()
+    yield
+    dbmod._pool.clear()

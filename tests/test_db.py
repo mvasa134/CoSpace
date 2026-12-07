@@ -376,3 +376,88 @@ class TestCallIntegration:
             "user_name": "John",
             "email_address": "john@example.com"
         }]
+
+class TestConnectionPool:
+    """Пул з'єднань: повторне використання, ліміт, застарілі з'єднання, повтор при обриві."""
+
+    @staticmethod
+    def _conn():
+        conn = MagicMock()
+        cur = MagicMock()
+        cur.description = None
+        cur.fetchall.return_value = []
+        conn.cursor.return_value = cur
+        return conn, cur
+
+    @patch("app.db._connect")
+    def test_connection_reused(self, mock_connect, monkeypatch):
+        import app.db as dbmod
+        monkeypatch.setattr(dbmod, "POOL_SIZE", 2)
+        conn, _ = self._conn()
+        mock_connect.return_value = conn
+
+        call("usp_A")
+        call("usp_B")
+
+        assert mock_connect.call_count == 1
+        conn.close.assert_not_called()
+
+    @patch("app.db._connect")
+    def test_pool_size_limit_closes_extra(self, mock_connect, monkeypatch):
+        import app.db as dbmod
+        monkeypatch.setattr(dbmod, "POOL_SIZE", 1)
+        c1, _ = self._conn()
+        c2, _ = self._conn()
+        dbmod._release(c1, True)
+        dbmod._release(c2, True)
+
+        c2.close.assert_called_once()
+        c1.close.assert_not_called()
+
+    @patch("app.db._connect")
+    def test_stale_connection_dropped(self, mock_connect, monkeypatch):
+        import app.db as dbmod
+        monkeypatch.setattr(dbmod, "POOL_SIZE", 2)
+        monkeypatch.setattr(dbmod, "POOL_MAX_IDLE", 0)
+        old, _ = self._conn()
+        fresh, _ = self._conn()
+        mock_connect.return_value = fresh
+        dbmod._release(old, True)
+        import time as _t; _t.sleep(0.01)
+
+        call("usp_A")
+
+        old.close.assert_called_once()
+        assert mock_connect.call_count == 1
+
+    @patch("app.db._connect")
+    def test_failed_call_connection_not_pooled(self, mock_connect, monkeypatch):
+        import app.db as dbmod
+        monkeypatch.setattr(dbmod, "POOL_SIZE", 2)
+        conn, cur = self._conn()
+        cur.execute.side_effect = pyodbc.Error("42000", "[SQL Server]boom (50004)")
+        mock_connect.return_value = conn
+
+        with pytest.raises(Exception):
+            call("usp_A")
+
+        conn.close.assert_called_once()
+        assert len(dbmod._pool) == 0
+
+    @patch("app.db._connect")
+    def test_retry_on_lost_pooled_connection(self, mock_connect, monkeypatch):
+        import app.db as dbmod
+        monkeypatch.setattr(dbmod, "POOL_SIZE", 2)
+        dead, dcur = self._conn()
+        dcur.execute.side_effect = pyodbc.Error("08S01", "Communication link failure")
+        fresh, fcur = self._conn()
+        fcur.description = [("Id",)]
+        fcur.fetchall.return_value = [(7,)]
+        mock_connect.return_value = fresh
+        dbmod._release(dead, True)
+
+        rows = call("usp_A")
+
+        assert rows == [{"id": 7}]
+        dead.close.assert_called_once()
+        assert mock_connect.call_count == 1
