@@ -2524,19 +2524,32 @@ await finishLogin(u, null, { totpSetupRequired: needSetup, after: m.after });
   }
 
     async function loadCatalogue() {
+    // Один запит /catalogue замість 1 + 4N. Якщо бекенд старий — падаємо назад на окремі запити.
+    let full = null;
+    try {
+      full = await apiJson("/catalogue");
+    } catch (e) {}
+    if (Array.isArray(full)) {
+      const byCo = {},
+        layByCo = {},
+        shpByCo = {},
+        setByCo = {};
+      full.forEach((c) => {
+        byCo[c.id] = c.workspaces || [];
+        layByCo[c.id] = c.layout || [];
+        shpByCo[c.id] = c.shapes || [];
+        setByCo[c.id] = c.settings || null;
+      });
+      buildCatalogue(mapCoworkings(full, byCo, layByCo, shpByCo, setByCo));
+      return;
+    }
     const list = await apiJson("/coworkings?page_size=200");
-    const wss = await Promise.all(
-      list.map((c) => apiJson("/coworkings/" + c.id + "/workspaces").catch(() => [])),
-    );
-    const lays = await Promise.all(
-      list.map((c) => apiJson("/coworkings/" + c.id + "/layout").catch(() => [])),
-    );
-    const shps = await Promise.all(
-      list.map((c) => apiJson("/coworkings/" + c.id + "/shapes").catch(() => [])),
-    );
-    const sets = await Promise.all(
-      list.map((c) => apiJson("/coworkings/" + c.id + "/settings").catch(() => null)),
-    );
+    const [wss, lays, shps, sets] = await Promise.all([
+      Promise.all(list.map((c) => apiJson("/coworkings/" + c.id + "/workspaces").catch(() => []))),
+      Promise.all(list.map((c) => apiJson("/coworkings/" + c.id + "/layout").catch(() => []))),
+      Promise.all(list.map((c) => apiJson("/coworkings/" + c.id + "/shapes").catch(() => []))),
+      Promise.all(list.map((c) => apiJson("/coworkings/" + c.id + "/settings").catch(() => null))),
+    ]);
     const byCo = {},
       layByCo = {},
       shpByCo = {},
