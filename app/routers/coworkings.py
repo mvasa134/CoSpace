@@ -1,4 +1,6 @@
 import json
+import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import Optional
 
@@ -12,6 +14,7 @@ from ..schemas import to_db_dt
 from .bookings import enrich_bookings
 router = APIRouter(tags=["coworkings"])
 Staff = require_roles(MANAGER, ADMIN)
+log = logging.getLogger("api.coworkings")
 
 
 def _check_manager_user(user_id: int) -> None:
@@ -30,6 +33,42 @@ def list_coworkings(
     page_size: int = Query(50, ge=1, le=200),
 ):
     return call("usp_Coworking_List", Search=q, ManagerId=manager_id, Offset=offset, PageSize=page_size)
+
+
+def _dump(model, row):
+    return model.model_validate(row).model_dump(mode="json")
+
+
+def _catalogue_item(c: dict) -> dict:
+    cid = c["id"]
+    def part(proc, model, one=False):
+        try:
+            data = call(proc, one=one, CoworkingId=cid) if proc != "usp_Workspace_ListByCoworking" \
+                else call(proc, CoworkingId=cid, OnlyOpen=0)
+            if one:
+                return _dump(model, data) if data else None
+            return [_dump(model, r) for r in data]
+        except Exception as e:  # одна зламана частина не повинна валити весь каталог
+            log.warning("catalogue part %s for coworking #%s failed: %s", proc, cid, e)
+            return None if one else []
+    return {
+        **_dump(s.CoworkingOut, c),
+        "workspaces": part("usp_Workspace_ListByCoworking", s.WorkspaceOut),
+        "layout": part("usp_Layout_List", s.LayoutItemOut),
+        "shapes": part("usp_Shape_List", s.ShapeOut),
+        "settings": part("usp_Settings_Get", s.SettingsOut, one=True),
+    }
+
+
+@router.get("/catalogue")
+def catalogue():
+    """Усе, що потрібно для карти, одним запитом: коворкінги + місця + план + стіни + налаштування.
+    Замість 1 + 4N окремих запитів з фронтенду; частини вантажаться паралельно."""
+    cos = call("usp_Coworking_List", Offset=0, PageSize=200)
+    if not cos:
+        return []
+    with ThreadPoolExecutor(max_workers=min(8, len(cos))) as ex:
+        return list(ex.map(_catalogue_item, cos))
 
 
 @router.post("/coworkings", response_model=s.CoworkingOut, status_code=201)
