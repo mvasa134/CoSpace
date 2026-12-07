@@ -1276,8 +1276,8 @@
         sum +
         `<div class="card" style="padding:0.75rem 0.875rem"><div class="kv"><div><span>Клієнт</span>${esc(u.full_name)}</div><div><span>Телефон</span>${esc(u.phone)}</div><div><span>Пошта для підтвердження</span>${esc(u.email)}</div></div></div>
      ${d.err ? `<div class="err">${esc(d.err)}</div>` : ""}
-     <label class="checks" for="d-agree"><input type="checkbox" id="d-agree"><span>Погоджуюся з правилами: повернення коштів 100% за 24 год і більше до початку, 50% за 12–24 год, 0% пізніше.</span></label>`;
-      foot = `<button class="btn" data-act="d-back">Назад</button><button class="btn primary" data-act="d-next2">Перейти до оплати</button>`;
+     <label class="checks" for="d-agree"><input type="checkbox" id="d-agree" ${d.busy ? "checked disabled" : ""}><span>Погоджуюся з правилами: повернення коштів 100% за 24 год і більше до початку, 50% за 12–24 год, 0% пізніше.</span></label>`;
+      foot = `<button class="btn" data-act="d-back">Назад</button><button class="btn primary" data-act="d-next2" ${d.busy ? "disabled" : ""}>${d.busy ? "Створення броні…" : "Перейти до оплати"}</button>`;
     }
     if (d.step === 3) {
       const left = b ? Math.max(0, b.expiresAt - Date.now()) : 0;
@@ -1336,6 +1336,7 @@
     const d = ui.drawer,
       seat = SEATS[d.seatId],
       u = me();
+    if (d.busy) return;
     if (!$("#d-agree").checked) {
       d.err = "Підтвердьте, що ви ознайомилися з правилами.";
       renderDrawer();
@@ -1349,6 +1350,8 @@
       return;
     }
     let b;
+    d.busy = true;
+    renderDrawer();
     try {
       const created = await apiJson("/bookings", {
         method: "POST",
@@ -1361,6 +1364,7 @@
       b = mapBooking(created);
       b.expiresAt = ensureHold(b.id, true);
     } catch (e) {
+      d.busy = false;
       d.step = 1;
       d.err = "";
       toast(e.message || "Місце щойно зайняли. Оберіть інший час або стіл.", "bad");
@@ -1370,6 +1374,7 @@
     }
     if (!db.bookings.find((x) => x.id === b.id)) db.bookings.push(b);
     d.bookingId = b.id;
+    d.busy = false;
     d.step = 3;
     d.err = "";
     renderAll();
