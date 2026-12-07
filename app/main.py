@@ -2,6 +2,7 @@ import logging
 from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import HTMLResponse
 from app.config import get_settings
 from app.db import ping
@@ -10,7 +11,20 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(title="Coworking Booking API", version="1.0.0")
-app.mount("/static", StaticFiles(directory=str(BASE_DIR / "templates")), name="static")
+
+
+class CachedStatic(StaticFiles):
+    """Статика з коротким кешем у браузері (ETag/Last-Modified StaticFiles віддає сам)."""
+
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code in (200, 304):
+            resp.headers["Cache-Control"] = "public, max-age=300"
+        return resp
+
+
+app.mount("/static", CachedStatic(directory=str(BASE_DIR / "templates")), name="static")
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 origins = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware, allow_origins=origins, allow_methods=["*"], allow_headers=["*"],
