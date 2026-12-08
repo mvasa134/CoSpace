@@ -159,7 +159,7 @@
 
     const A = {
     tab: (t) => { S.tab = t.dataset.t; run(async () => {}); },
-    "to-map": () => (location.href = "index.html"),
+    "to-map": () => (location.href = "/"),
     logout: () => { try { localStorage.removeItem(TOKEN_KEY); } catch (e) {} home(); },
     totp: () => openTotp(),
     "totp-done": () => { S.totp = null; render(); },
